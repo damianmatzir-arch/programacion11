@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Algoritmos PSeInt</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh; padding: 20px; color: #333;
+}
+.container { max-width: 700px; margin: 0 auto; }
+.header { text-align: center; color: #fff; padding: 30px 20px; }
+.header h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; text-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+.header .meta { font-size: 14px; opacity: 0.9; }
+.progress-bar { background: rgba(255,255,255,0.3); border-radius: 10px; height: 8px; margin: 20px 0; overflow: hidden; }
+.progress-fill { background: #fff; height: 100%; width: 0%; transition: width 0.4s ease; border-radius: 10px; }
+.question { background: #fff; border-radius: 16px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.15); display: none; }
+.question.active { display: block; }
+.q-header { display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 13px; color: #888; }
+.q-number { font-weight: 600; color: #667eea; }
+.q-text { font-size: 18px; font-weight: 600; line-height: 1.5; margin-bottom: 25px; color: #222; }
+.options { display: flex; flex-direction: column; gap: 12px; }
+.option-wrapper { display: flex; flex-direction: column; }
+.option {
+  display: flex; align-items: flex-start; gap: 14px; padding: 16px 18px;
+  border: 2px solid #e8e8e8; border-radius: 12px; background: #fafafa;
+  cursor: pointer; transition: all 0.2s; text-align: left; font-size: 15px; width: 100%;
+}
+[dir="rtl"] .option { text-align: right; flex-direction: row-reverse; }
+.option:hover:not(.disabled) { border-color: #667eea; background: #f5f3ff; }
+.option.selected { border-color: #667eea; background: #ede9fe; }
+.option.correct { border-color: #22c55e; background: #dcfce7; }
+.option.incorrect { border-color: #ef4444; background: #fee2e2; }
+.option.disabled { cursor: default; }
+.option.show-correct { border-color: #22c55e; background: #dcfce7; }
+.opt-label {
+  display: flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 50%; background: #e8e8e8;
+  font-weight: 700; font-size: 14px; flex-shrink: 0;
+}
+.option.selected .opt-label { background: #667eea; color: #fff; }
+.option.correct .opt-label { background: #22c55e; color: #fff; }
+.option.incorrect .opt-label { background: #ef4444; color: #fff; }
+.option.show-correct .opt-label { background: #22c55e; color: #fff; }
+.opt-text { padding-top: 5px; line-height: 1.5; }
+
+/* Individual option feedback */
+.option-feedback {
+  margin: 8px 0 4px 46px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+[dir="rtl"] .option-feedback { margin-left: 0; margin-right: 46px; }
+.option-feedback.correct-feedback {
+  background: #dcfce7;
+  border-left: 3px solid #22c55e;
+}
+.option-feedback.incorrect-feedback {
+  background: #fef3f2;
+  border-left: 3px solid #fca5a5;
+}
+[dir="rtl"] .option-feedback.correct-feedback,
+[dir="rtl"] .option-feedback.incorrect-feedback {
+  border-left: none;
+  border-right: 3px solid;
+}
+[dir="rtl"] .option-feedback.correct-feedback { border-right-color: #22c55e; }
+[dir="rtl"] .option-feedback.incorrect-feedback { border-right-color: #fca5a5; }
+.feedback-status {
+  font-weight: 600;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.feedback-status.correct { color: #166534; }
+.feedback-status.incorrect { color: #991b1b; }
+.feedback-rationale { color: #444; }
+
+/* Hint box */
+.hint-box {
+  margin: 12px 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+}
+.hint-toggle {
+  width: 100%;
+  padding: 10px 16px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: #92400e;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hint-toggle:hover { background: #fef3c7; }
+.hint-content {
+  padding: 0 16px;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s, padding 0.3s;
+  font-size: 14px;
+  color: #78350f;
+  line-height: 1.5;
+}
+.hint-box.show .hint-content {
+  padding: 0 16px 12px;
+  max-height: 200px;
+}
+
+.next-btn {
+  margin-top: 20px; width: 100%; padding: 14px;
+  background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; border: none;
+  border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.next-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(102,126,234,0.4); }
+.hidden { display: none !important; }
+.results { background: #fff; border-radius: 16px; padding: 40px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,0.15); display: none; }
+.results.active { display: block; }
+.results h2 { font-size: 28px; margin-bottom: 10px; color: #333; }
+.results .score { font-size: 64px; font-weight: 700; color: #667eea; margin: 20px 0; }
+.results .score-text { font-size: 18px; color: #666; margin-bottom: 30px; }
+.restart-btn {
+  padding: 14px 40px; background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer;
+}
+
+/* Math CSS */
+.math, .math-block { font-family: "Cambria Math", "Times New Roman", Times, serif; font-style: italic; }
+.math-block { display: block; text-align: center; margin: 10px 0; font-size: 110%; }
+.frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 3px; font-size: 0.9em; }
+.frac-num { border-bottom: 1px solid currentColor; padding: 0 4px 2px; line-height: 1.2; }
+.frac-den { padding: 2px 4px 0; line-height: 1.2; }
+.sqrt { white-space: nowrap; }
+.sqrt-content { border-top: 1px solid currentColor; padding: 0 3px; margin-left: 2px; }
+sup, sub { font-size: 0.75em; }
+sup { vertical-align: super; }
+sub { vertical-align: sub; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>Algoritmos PSeInt</h1>
+    <div class="meta">27 questions</div>
+    <div class="progress-bar"><div class="progress-fill"></div></div>
+  </div>
+  <div id="quiz-container">
+        <div class="question" data-index="0">
+          <div class="q-header">
+            <span class="q-number">Question 1</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Cuál es la definición exacta de un algoritmo según la presentación?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Esta definición destaca la necesidad de un orden específico y un final determinado para alcanzar una solución organizada.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Un conjunto ordenado y finito de pasos lógicos para resolver un problema de manera sistemática.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Esta definición destaca la necesidad de un orden específico y un final determinado para alcanzar una solución organizada.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Los algoritmos deben ser finitos para ser útiles y su ejecución debe seguir una lógica estructurada en lugar de ser aleatoria.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Una secuencia infinita de instrucciones que la computadora ejecuta al azar.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Los algoritmos deben ser finitos para ser útiles y su ejecución debe seguir una lógica estructurada en lugar de ser aleatoria.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="El algoritmo es un concepto lógico previo al código y se aplica incluso en tareas cotidianas, no es solo para expertos.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Un lenguaje de programación complejo utilizado exclusivamente por ingenieros experimentados.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">El algoritmo es un concepto lógico previo al código y se aplica incluso en tareas cotidianas, no es solo para expertos.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Aunque se pueden representar visualmente, su función principal es la resolución de problemas mediante pasos lógicos, no el diseño estético.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Una herramienta visual para diseñar interfaces de usuario atractivas.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Aunque se pueden representar visualmente, su función principal es la resolución de problemas mediante pasos lógicos, no el diseño estético.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="1">
+          <div class="q-header">
+            <span class="q-number">Question 2</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Cuál de los siguientes es un ejemplo cotidiano de un algoritmo mencionado en el material?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Las recetas proporcionan una serie de pasos ordenados y finitos para obtener un resultado específico, cumpliendo con la definición de algoritmo.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Seguir una receta de cocina.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Las recetas proporcionan una serie de pasos ordenados y finitos para obtener un resultado específico, cumpliendo con la definición de algoritmo.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Esta es una actividad de consumo pasivo que no implica seguir una serie de pasos para resolver un problema o realizar una tarea.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Mirar una película en el cine.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Esta es una actividad de consumo pasivo que no implica seguir una serie de pasos para resolver un problema o realizar una tarea.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="La aleatoriedad carece del orden sistemático requerido por un algoritmo para llegar a una solución predecible.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Escuchar música de forma aleatoria.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">La aleatoriedad carece del orden sistemático requerido por un algoritmo para llegar a una solución predecible.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Aunque es un proceso biológico, no constituye un conjunto de instrucciones lógicas aplicadas para resolver un problema sistemáticamente.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Dormir durante ocho horas.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Aunque es un proceso biológico, no constituye un conjunto de instrucciones lógicas aplicadas para resolver un problema sistemáticamente.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="2">
+          <div class="q-header">
+            <span class="q-number">Question 3</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Cuál es el propósito principal de la herramienta PSeInt?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="PSeInt está diseñado específicamente como un entorno educativo para introducir conceptos lógicos sin la complejidad de un lenguaje profesional.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Facilitar el aprendizaje de programación a estudiantes principiantes mediante pseudocódigo.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">PSeInt está diseñado específicamente como un entorno educativo para introducir conceptos lógicos sin la complejidad de un lenguaje profesional.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="PSeInt es una herramienta de aprendizaje y no posee las librerías o capacidades necesarias para el desarrollo de software comercial avanzado.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Desarrollar aplicaciones móviles de alta complejidad para empresas internacionales.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">PSeInt es una herramienta de aprendizaje y no posee las librerías o capacidades necesarias para el desarrollo de software comercial avanzado.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Su enfoque está en la lógica de algoritmos y pseudocódigo, no en la administración de sistemas de almacenamiento de datos.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Gestionar bases de datos masivas en la nube.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Su enfoque está en la lógica de algoritmos y pseudocódigo, no en la administración de sistemas de almacenamiento de datos.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Funciona como un paso previo educativo, ayudando a entender la lógica antes de pasar a lenguajes con sintaxis más estrictas.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Reemplazar lenguajes como Java o C++ en el ámbito laboral.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Funciona como un paso previo educativo, ayudando a entender la lógica antes de pasar a lenguajes con sintaxis más estrictas.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="3">
+          <div class="q-header">
+            <span class="q-number">Question 4</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Qué ventaja ofrece la sintaxis de PSeInt para los hispanohablantes?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="El uso del idioma nativo permite que el estudiante se concentre en la lógica del problema en lugar de memorizar comandos en inglés.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Permite escribir algoritmos usando palabras en español, eliminando barreras idiomáticas.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">El uso del idioma nativo permite que el estudiante se concentre en la lógica del problema en lugar de memorizar comandos en inglés.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Aunque es flexible, su característica distintiva es el soporte específico para pseudocódigo en español para facilitar el aprendizaje inicial.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Traduce automáticamente el código a todos los idiomas del mundo.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Aunque es flexible, su característica distintiva es el soporte específico para pseudocódigo en español para facilitar el aprendizaje inicial.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Precisamente busca lo contrario, permitiendo que la lógica se aprenda en español para evitar complicaciones adicionales de idioma.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Obliga al usuario a aprender inglés técnico desde el primer día.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Precisamente busca lo contrario, permitiendo que la lógica se aprenda en español para evitar complicaciones adicionales de idioma.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="PSeInt sigue utilizando operadores matemáticos estándar para realizar cálculos dentro de los algoritmos.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Es el único lenguaje que no requiere el uso de símbolos matemáticos.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">PSeInt sigue utilizando operadores matemáticos estándar para realizar cálculos dentro de los algoritmos.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="4">
+          <div class="q-header">
+            <span class="q-number">Question 5</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿A qué se refiere el término 'Variable' en el contexto de la programación básica?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Las variables son contenedores cuyo contenido se puede modificar a medida que el algoritmo procesa la información.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Un espacio de memoria que almacena datos que pueden cambiar durante la ejecución.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Las variables son contenedores cuyo contenido se puede modificar a medida que el algoritmo procesa la información.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Un valor que no cambia se conoce como constante, mientras que la variable se define por su capacidad de alteración.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Un valor fijo que nunca puede ser modificado por el programa.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Un valor que no cambia se conoce como constante, mientras que la variable se define por su capacidad de alteración.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="El nombre del archivo es una propiedad del sistema operativo y no un elemento de almacenamiento de datos dentro del flujo del código.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">El nombre del archivo donde se guarda el algoritmo.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">El nombre del archivo es una propiedad del sistema operativo y no un elemento de almacenamiento de datos dentro del flujo del código.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Las variables almacenan información; no son comandos de control de flujo para detener procesos.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Una instrucción que detiene el programa inmediatamente.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Las variables almacenan información; no son comandos de control de flujo para detener procesos.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="5">
+          <div class="q-header">
+            <span class="q-number">Question 6</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Cuál es la función del comando 'Leer' en PSeInt?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Este comando es esencial para la interactividad, capturando la entrada externa para que el programa pueda utilizarla.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Permitir al usuario ingresar datos desde el teclado para almacenarlos en una variable.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Este comando es esencial para la interactividad, capturando la entrada externa para que el programa pueda utilizarla.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Mostrar información en pantalla es la función del comando 'Escribir', no de 'Leer'.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Mostrar un mensaje de texto en la pantalla para que el usuario lo vea.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Mostrar información en pantalla es la función del comando 'Escribir', no de 'Leer'.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="El comando se refiere a la lectura de datos de entrada del usuario, no a funciones de antivirus.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Escanear el código en busca de virus o amenazas de seguridad.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">El comando se refiere a la lectura de datos de entrada del usuario, no a funciones de antivirus.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="La lectura de datos añade información a la memoria en lugar de eliminarla globalmente.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Borrar todo el contenido almacenado en la memoria RAM.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">La lectura de datos añade información a la memoria en lugar de eliminarla globalmente.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="6">
+          <div class="q-header">
+            <span class="q-number">Question 7</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Qué tipo de dato se debe utilizar para almacenar el nombre de una persona como &quot;Juan&quot;?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Este tipo de dato está diseñado para guardar secuencias de caracteres alfanuméricos entre comillas.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Cadena o Texto</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Este tipo de dato está diseñado para guardar secuencias de caracteres alfanuméricos entre comillas.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Los enteros solo pueden almacenar números sin decimales, no caracteres de texto.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Entero</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Los enteros solo pueden almacenar números sin decimales, no caracteres de texto.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Los datos lógicos solo representan valores de verdad (verdadero o falso) y no pueden contener nombres.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Lógico</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Los datos lógicos solo representan valores de verdad (verdadero o falso) y no pueden contener nombres.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Los datos reales se utilizan para números con punto decimal y no para texto.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Real</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Los datos reales se utilizan para números con punto decimal y no para texto.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="7">
+          <div class="q-header">
+            <span class="q-number">Question 8</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Cuál es el resultado de la operación aritmética <span class="math">resultado ← 10 - 4</span>?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="La operación utiliza el operador de resta para calcular la diferencia entre los dos valores numéricos.">
+            <span class="opt-label">A</span>
+            <span class="opt-text"><span class="math">6</span></span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">La operación utiliza el operador de resta para calcular la diferencia entre los dos valores numéricos.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Este sería el resultado si se utilizara el operador de suma ($+$) en lugar del de resta ($-$).">
+            <span class="opt-label">B</span>
+            <span class="opt-text"><span class="math">14</span></span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Este sería el resultado si se utilizara el operador de suma (<span class="math">+</span>) en lugar del de resta (<span class="math">-</span>).</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Este valor se obtendría mediante una multiplicación ($*$), no una resta.">
+            <span class="opt-label">C</span>
+            <span class="opt-text"><span class="math">40</span></span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Este valor se obtendría mediante una multiplicación (<span class="math">*</span>), no una resta.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Este resultado correspondería a una división ($/$) entre los valores, lo cual es incorrecto para este operador.">
+            <span class="opt-label">D</span>
+            <span class="opt-text"><span class="math">2.5</span></span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Este resultado correspondería a una división (<span class="math">/</span>) entre los valores, lo cual es incorrecto para este operador.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="8">
+          <div class="q-header">
+            <span class="q-number">Question 9</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Qué sucede si intentas usar una variable que no ha sido declarada previamente en PSeInt?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="El programa requiere que el espacio de memoria esté definido para saber qué tipo de datos puede manejar.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Se produce un error de ejecución o de sintaxis.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">El programa requiere que el espacio de memoria esté definido para saber qué tipo de datos puede manejar.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Los lenguajes de programación requieren precisión y no generan datos aleatorios para suplir omisiones del programador.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">El programa inventa un valor automáticamente para continuar.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Los lenguajes de programación requieren precisión y no generan datos aleatorios para suplir omisiones del programador.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="PSeInt requiere una declaración explícita para asegurar que el uso de la memoria sea correcto y coherente.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">La variable se declara sola como tipo Texto por defecto.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">PSeInt requiere una declaración explícita para asegurar que el uso de la memoria sea correcto y coherente.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="La omisión de declaraciones fundamentales suele detener el programa en lugar de optimizarlo.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">El programa funciona más rápido al ahorrar líneas de código.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">La omisión de declaraciones fundamentales suele detener el programa en lugar de optimizarlo.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="9">
+          <div class="q-header">
+            <span class="q-number">Question 10</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Cuál es el operador utilizado para calcular el producto entre dos números?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="El asterisco es el símbolo universal en programación para representar la multiplicación.">
+            <span class="opt-label">A</span>
+            <span class="opt-text"><span class="math">*</span></span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">El asterisco es el símbolo universal en programación para representar la multiplicación.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Aunque se usa en matemáticas escolares, en la mayoría de los lenguajes de programación 'x' se confunde con el nombre de una variable.">
+            <span class="opt-label">B</span>
+            <span class="opt-text"><span class="math">x</span></span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Aunque se usa en matemáticas escolares, en la mayoría de los lenguajes de programación 'x' se confunde con el nombre de una variable.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Este símbolo se reserva para la adición o suma de valores.">
+            <span class="opt-label">C</span>
+            <span class="opt-text"><span class="math">+</span></span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Este símbolo se reserva para la adición o suma de valores.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Este operador se utiliza para realizar divisiones, no multiplicaciones.">
+            <span class="opt-label">D</span>
+            <span class="opt-text"><span class="math">/</span></span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Este operador se utiliza para realizar divisiones, no multiplicaciones.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="10">
+          <div class="q-header">
+            <span class="q-number">Question 11</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">En el ejemplo de código 'Algoritmo Saludo', ¿qué comando se usa para mostrar el resultado final?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Este comando envía información a la interfaz de salida para que el usuario pueda ver el saludo generado.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Escribir</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Este comando envía información a la interfaz de salida para que el usuario pueda ver el saludo generado.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Leer se utiliza al inicio para obtener el nombre del usuario, no para mostrar el mensaje final.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Leer</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Leer se utiliza al inicio para obtener el nombre del usuario, no para mostrar el mensaje final.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Definir se encarga de preparar la variable en memoria pero no interactúa con la pantalla de salida.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Definir</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Definir se encarga de preparar la variable en memoria pero no interactúa con la pantalla de salida.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Esta es una marca estructural que indica el cierre del programa, no una instrucción de comunicación con el usuario.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">FinAlgoritmo</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Esta es una marca estructural que indica el cierre del programa, no una instrucción de comunicación con el usuario.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="11">
+          <div class="q-header">
+            <span class="q-number">Question 12</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Cuál es una de las 'Buenas Prácticas' recomendadas al nombrar variables?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Los nombres descriptivos facilitan la lectura y el mantenimiento del código al explicar qué dato contiene cada variable.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Usar nombres descriptivos como &quot;edad&quot; o &quot;suma&quot; en lugar de letras sueltas como &quot;x&quot; o &quot;a&quot;.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Los nombres descriptivos facilitan la lectura y el mantenimiento del código al explicar qué dato contiene cada variable.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Nombres demasiado cortos suelen ser ambiguos y dificultan entender el propósito de la variable más adelante.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Usar nombres lo más cortos posible para escribir menos código.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Nombres demasiado cortos suelen ser ambiguos y dificultan entender el propósito de la variable más adelante.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="La consistencia es clave; cambiar el nombre crearía errores de referencia y haría el código inoperable.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Cambiar el nombre de la variable en cada línea del programa.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">La consistencia es clave; cambiar el nombre crearía errores de referencia y haría el código inoperable.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="La mayoría de los lenguajes no permiten que los nombres de las variables comiencen o sean puramente numéricos por conflictos de sintaxis.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Utilizar únicamente números para nombrar todas las variables.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">La mayoría de los lenguajes no permiten que los nombres de las variables comiencen o sean puramente numéricos por conflictos de sintaxis.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="12">
+          <div class="q-header">
+            <span class="q-number">Question 13</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Para qué sirve añadir comentarios en el código de un algoritmo?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Los comentarios son ignorados por el procesador y sirven exclusivamente como documentación para el programador.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Para añadir explicaciones que ayuden a entender qué hace cada parte del algoritmo sin afectar su ejecución.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Los comentarios son ignorados por el procesador y sirven exclusivamente como documentación para el programador.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Los comentarios no tienen poder ejecutivo sobre el flujo del programa.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Para que el programa se ejecute automáticamente sin necesidad de presionar ningún botón.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Los comentarios no tienen poder ejecutivo sobre el flujo del programa.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Al ser texto ignorado por la computadora, no tienen impacto en el rendimiento o la velocidad de los cálculos.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Para aumentar la velocidad de procesamiento de los datos numéricos.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Al ser texto ignorado por la computadora, no tienen impacto en el rendimiento o la velocidad de los cálculos.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Los comentarios no corrigen errores; si hay una falla en el código ejecutable, el programa fallará independientemente de los comentarios.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Para ocultar errores de sintaxis y que el programa funcione a pesar de ellos.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Los comentarios no corrigen errores; si hay una falla en el código ejecutable, el programa fallará independientemente de los comentarios.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="13">
+          <div class="q-header">
+            <span class="q-number">Question 14</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Cuál de las siguientes es una estructura de control mencionada en el material?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Las estructuras repetitivas permiten ejecutar un bloque de instrucciones múltiples veces basándose en una condición.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Repetitiva</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Las estructuras repetitivas permiten ejecutar un bloque de instrucciones múltiples veces basándose en una condición.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Aunque existen funciones aleatorias, no se clasifican como estructuras de control fundamentales como la secuencial o condicional.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Aleatoria</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Aunque existen funciones aleatorias, no se clasifican como estructuras de control fundamentales como la secuencial o condicional.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="La programación se enfoca en la funcionalidad y lógica; las estructuras 'decorativas' no existen en la lógica de algoritmos.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Decorativa</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">La programación se enfoca en la funcionalidad y lógica; las estructuras 'decorativas' no existen en la lógica de algoritmos.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="El término 'estático' suele referirse a tipos de datos o memoria, pero no es una de las tres estructuras básicas de flujo mencionadas.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Estática</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">El término 'estático' suele referirse a tipos de datos o memoria, pero no es una de las tres estructuras básicas de flujo mencionadas.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="14">
+          <div class="q-header">
+            <span class="q-number">Question 15</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Qué tipo de dato solo puede tomar los valores VERDADERO o FALSO?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Este tipo de dato, también conocido como booleano, es binario y representa estados de verdad para decisiones lógicas.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Lógico</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Este tipo de dato, también conocido como booleano, es binario y representa estados de verdad para decisiones lógicas.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Las cadenas pueden contener cualquier texto, no están limitadas a solo dos estados predefinidos.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Cadena</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Las cadenas pueden contener cualquier texto, no están limitadas a solo dos estados predefinidos.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Los números reales cubren una gama infinita de valores decimales, no una opción de sí o no.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Real</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Los números reales cubren una gama infinita de valores decimales, no una opción de sí o no.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Los enteros representan una amplia variedad de números sin decimales ($0$, $1$, $-5$, etc.), no valores de verdad.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Entero</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Los enteros representan una amplia variedad de números sin decimales (<span class="math">0</span>, <span class="math">1</span>, <span class="math">-5</span>, etc.), no valores de verdad.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="15">
+          <div class="q-header">
+            <span class="q-number">Question 16</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Cuál es un error común relacionado con las operaciones matemáticas en PSeInt?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="La división por cero es una operación matemáticamente indefinida que causa un error crítico en la mayoría de los entornos de programación.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Dividir entre cero.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">La división por cero es una operación matemáticamente indefinida que causa un error crítico en la mayoría de los entornos de programación.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Esta es una operación estándar y perfectamente válida que no genera ningún conflicto.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Sumar dos números positivos.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Esta es una operación estándar y perfectamente válida que no genera ningún conflicto.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="El uso de paréntesis es una buena práctica para asegurar el orden correcto de las operaciones (jerarquía).">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Usar paréntesis para agrupar operaciones.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">El uso de paréntesis es una buena práctica para asegurar el orden correcto de las operaciones (jerarquía).</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Multiplicar por la unidad es una operación válida y simple que no conlleva errores técnicos.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Multiplicar un número por uno.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Multiplicar por la unidad es una operación válida y simple que no conlleva errores técnicos.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="16">
+          <div class="q-header">
+            <span class="q-number">Question 17</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Qué permite hacer el entorno visual de PSeInt durante la ejecución?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Esta función es vital para el aprendizaje, ya que permite visualizar cómo cambia cada variable y qué instrucción se está procesando.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Ejecutar el programa paso a paso para entender el flujo de los datos.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Esta función es vital para el aprendizaje, ya que permite visualizar cómo cambia cada variable y qué instrucción se está procesando.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="PSeInt está limitado a la lógica de pseudocódigo de texto y no tiene capacidades de renderizado gráfico 3D.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Crear modelos 3D complejos para videojuegos.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">PSeInt está limitado a la lógica de pseudocódigo de texto y no tiene capacidades de renderizado gráfico 3D.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="El entorno visual se centra en la depuración y visualización del algoritmo, no es un navegador web.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Navegar por internet mientras el código se compila.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">El entorno visual se centra en la depuración y visualización del algoritmo, no es un navegador web.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="El entorno no ofrece servicios de traducción lingüística para los comentarios personales del usuario.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Cambiar automáticamente el idioma de los comentarios a latín.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">El entorno no ofrece servicios de traducción lingüística para los comentarios personales del usuario.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="17">
+          <div class="q-header">
+            <span class="q-number">Question 18</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Cuál es la sintaxis correcta para mostrar un texto y una variable en la misma línea usando el comando Escribir?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="En PSeInt, se usa la coma para separar y concatenar diferentes elementos (literales y variables) en una sola salida de pantalla.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Escribir &quot;texto&quot;, variable;</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">En PSeInt, se usa la coma para separar y concatenar diferentes elementos (literales y variables) en una sola salida de pantalla.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Aunque común en otros lenguajes, PSeInt utiliza preferentemente la coma para separar elementos en el comando de salida.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Escribir &quot;texto&quot; + variable;</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Aunque común en otros lenguajes, PSeInt utiliza preferentemente la coma para separar elementos en el comando de salida.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="La falta de un separador (como la coma) causaría un error de sintaxis ya que el intérprete no sabría dónde termina un elemento y empieza el otro.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Escribir &quot;texto&quot; variable;</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">La falta de un separador (como la coma) causaría un error de sintaxis ya que el intérprete no sabría dónde termina un elemento y empieza el otro.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="El comando 'Leer' se usa para entrada de datos, no para mostrar información al usuario.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Leer &quot;texto&quot;, variable;</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">El comando 'Leer' se usa para entrada de datos, no para mostrar información al usuario.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="18">
+          <div class="q-header">
+            <span class="q-number">Question 19</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Qué representa el símbolo '<span class="math">&lt;-</span>' en la mayoría de los algoritmos de PSeInt?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Este símbolo indica que el resultado de la derecha se guardará en el espacio de memoria nombrado a la izquierda.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Asignación de un valor a una variable.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Este símbolo indica que el resultado de la derecha se guardará en el espacio de memoria nombrado a la izquierda.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Para comparar igualdad se suele usar el signo '$=$' o '$==$', no la flecha de asignación.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Comparación para ver si dos valores son iguales.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Para comparar igualdad se suele usar el signo '<span class="math">=</span>' o '<span class="math">==</span>', no la flecha de asignación.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Este símbolo es una unidad léxica de asignación y no tiene relación con cálculos de sustracción.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Una operación de resta doble.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Este símbolo es una unidad léxica de asignación y no tiene relación con cálculos de sustracción.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="La asignación solo se usa cuando se desea cambiar el valor de una variable, no al principio de todas las líneas.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">El inicio obligatorio de cada línea de código.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">La asignación solo se usa cuando se desea cambiar el valor de una variable, no al principio de todas las líneas.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="19">
+          <div class="q-header">
+            <span class="q-number">Question 20</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Qué aspecto de los algoritmos se compara con una 'ruta GPS' en el material?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="El material destaca que usamos algoritmos constantemente para navegar y resolver problemas cotidianos sin notar su estructura lógica.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Su uso diario e inconsciente en la vida moderna.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">El material destaca que usamos algoritmos constantemente para navegar y resolver problemas cotidianos sin notar su estructura lógica.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="La comparación es conceptual sobre la lógica de pasos a seguir, no sobre la infraestructura tecnológica del hardware GPS.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Su capacidad de conectarse a satélites en tiempo real.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">La comparación es conceptual sobre la lógica de pasos a seguir, no sobre la infraestructura tecnológica del hardware GPS.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Aunque es una característica del GPS, el material usa el ejemplo para ilustrar la presencia de los algoritmos en tareas comunes.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Que siempre deben ser recalculados si cometes un error.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Aunque es una característica del GPS, el material usa el ejemplo para ilustrar la presencia de los algoritmos en tareas comunes.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Los algoritmos son conceptos lógicos puros que no dependen de la conectividad de red para existir.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Que solo funcionan si tienes conexión a internet.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Los algoritmos son conceptos lógicos puros que no dependen de la conectividad de red para existir.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="20">
+          <div class="q-header">
+            <span class="q-number">Question 21</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Cuál es la diferencia principal entre un dato de tipo Entero y uno de tipo Real?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Los números enteros representan unidades completas, mientras que los reales incluyen la precisión de las fracciones decimales.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">El Entero no tiene decimales, mientras que el Real sí los permite.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Los números enteros representan unidades completas, mientras que los reales incluyen la precisión de las fracciones decimales.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Ambos tipos de datos pueden almacenar valores tanto positivos como negativos.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">El Entero es solo para números positivos y el Real para negativos.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Ambos tipos de datos pueden almacenar valores tanto positivos como negativos.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Ambos son tipos de datos numéricos; el texto se reserva para el tipo Cadena.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">El Entero se escribe con letras y el Real con números.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Ambos son tipos de datos numéricos; el texto se reserva para el tipo Cadena.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="La distinción es crucial en programación para la gestión eficiente de la memoria y la precisión de los cálculos.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">No hay diferencia; son nombres distintos para el mismo concepto.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">La distinción es crucial en programación para la gestión eficiente de la memoria y la precisión de los cálculos.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="21">
+          <div class="q-header">
+            <span class="q-number">Question 22</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Cómo termina estructuralmente un programa en PSeInt según los ejemplos?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Esta palabra clave cierra el bloque que se inició con 'Algoritmo', delimitando el final de las instrucciones.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">FinAlgoritmo</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Esta palabra clave cierra el bloque que se inició con 'Algoritmo', delimitando el final de las instrucciones.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Aunque suena lógico, la sintaxis específica de PSeInt utiliza el término 'FinAlgoritmo' para mantener la coherencia con el inicio.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">CerrarPrograma</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Aunque suena lógico, la sintaxis específica de PSeInt utiliza el término 'FinAlgoritmo' para mantener la coherencia con el inicio.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Este comando se usa en otros lenguajes antiguos como BASIC, pero no forma parte de la sintaxis estándar de PSeInt.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Stop</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Este comando se usa en otros lenguajes antiguos como BASIC, pero no forma parte de la sintaxis estándar de PSeInt.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="La programación utiliza términos técnicos precisos para definir estructuras, no despedidas informales.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Adios</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">La programación utiliza términos técnicos precisos para definir estructuras, no despedidas informales.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="22">
+          <div class="q-header">
+            <span class="q-number">Question 23</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Por qué se considera que los algoritmos son la 'base fundamental' de la programación?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="La lógica del algoritmo es el plano sobre el cual se construye cualquier software; si la lógica falla, el programa no servirá.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Porque sin algoritmos claros no puede haber programas funcionales.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">La lógica del algoritmo es el plano sobre el cual se construye cualquier software; si la lógica falla, el programa no servirá.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="El costo no define su importancia fundamental; su relevancia radica en la estructura lógica necesaria para que el código funcione.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Porque son la parte más cara de desarrollar en una aplicación.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">El costo no define su importancia fundamental; su relevancia radica en la estructura lógica necesaria para que el código funcione.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Los algoritmos son conceptos humanos; es el código compilado el que interactúa con el hardware a bajo nivel.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Porque son los únicos que pueden hablar directamente con el procesador.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Los algoritmos son conceptos humanos; es el código compilado el que interactúa con el hardware a bajo nivel.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Los algoritmos son procesos puramente lógicos y matemáticos, carentes de emociones o consciencia.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Porque permiten que las computadoras tengan sentimientos.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Los algoritmos son procesos puramente lógicos y matemáticos, carentes de emociones o consciencia.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="23">
+          <div class="q-header">
+            <span class="q-number">Question 24</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Qué comando usarías si quieres que el programa pida al usuario su edad?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Este comando detiene la ejecución hasta que el usuario ingresa un valor, guardándolo luego en la variable asignada.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Leer edad</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Este comando detiene la ejecución hasta que el usuario ingresa un valor, guardándolo luego en la variable asignada.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Esto mostraría el valor actual de la variable 'edad' en la pantalla en lugar de solicitar uno nuevo al usuario.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Escribir edad</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Esto mostraría el valor actual de la variable 'edad' en la pantalla en lugar de solicitar uno nuevo al usuario.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Esto crea el espacio en memoria para la variable, pero no realiza la acción de captura de datos desde el teclado.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Definir edad</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Esto crea el espacio en memoria para la variable, pero no realiza la acción de captura de datos desde el teclado.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Aunque es un sinónimo de 'Escribir', no es el comando estándar de PSeInt para recibir información externa.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Mostrar edad</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Aunque es un sinónimo de 'Escribir', no es el comando estándar de PSeInt para recibir información externa.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="24">
+          <div class="q-header">
+            <span class="q-number">Question 25</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Qué recurso adicional recomienda el material para profundizar en el aprendizaje de PSeInt?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="El sitio oficial proporciona la documentación necesaria y recursos educativos gratuitos para complementar el aprendizaje.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Visitar pseint.sourceforge.net para acceder a guías y videos.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">El sitio oficial proporciona la documentación necesaria y recursos educativos gratuitos para complementar el aprendizaje.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Aunque es una ciencia interesante, no está directamente relacionada con los fundamentos básicos de programación en PSeInt.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Comprar libros de física cuántica avanzada.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Aunque es una ciencia interesante, no está directamente relacionada con los fundamentos básicos de programación en PSeInt.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="El soporte se ofrece a través de la documentación y foros en línea, no mediante contacto telefónico personal.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Llamar por teléfono al creador de la herramienta.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">El soporte se ofrece a través de la documentación y foros en línea, no mediante contacto telefónico personal.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Jugar no sustituye el estudio sistemático de la lógica y la documentación técnica de la herramienta.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Descargar videojuegos de última generación.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Jugar no sustituye el estudio sistemático de la lógica y la documentación técnica de la herramienta.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="25">
+          <div class="q-header">
+            <span class="q-number">Question 26</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">En el contexto de la 'Orden y Modularidad', ¿cuál es un beneficio de organizar los algoritmos?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Un código ordenado permite que tanto el autor como otros programadores entiendan y corrijan el programa con mayor rapidez.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Facilita la lectura, el mantenimiento y la detección de errores.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Un código ordenado permite que tanto el autor como otros programadores entiendan y corrijan el programa con mayor rapidez.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="El orden mejora la claridad pero la seguridad informática depende de protocolos mucho más complejos que la simple organización.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Hace que el programa sea imposible de hackear.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">El orden mejora la claridad pero la seguridad informática depende de protocolos mucho más complejos que la simple organización.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="La modularidad es una técnica de diseño humano para manejar la complejidad, no una herramienta de generación automática de código.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Permite que el código se escriba solo mediante inteligencia artificial.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">La modularidad es una técnica de diseño humano para manejar la complejidad, no una herramienta de generación automática de código.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="La organización del software no tiene ningún impacto en las dimensiones físicas del hardware.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Reduce el tamaño físico de la computadora.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">La organización del software no tiene ningún impacto en las dimensiones físicas del hardware.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="26">
+          <div class="q-header">
+            <span class="q-number">Question 27</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">¿Cuál de los siguientes es un error de sintaxis mencionado en la presentación?</div>
+          
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Estos símbolos actúan como puntuación esencial para que el intérprete de PSeInt entienda dónde terminan las instrucciones.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Olvidar puntos y comas o paréntesis.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Estos símbolos actúan como puntuación esencial para que el intérprete de PSeInt entienda dónde terminan las instrucciones.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Los comentarios son ignorados por el sistema, por lo que su longitud o contenido no afectan la sintaxis del programa.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Escribir un comentario demasiado largo.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Los comentarios son ignorados por el sistema, por lo que su longitud o contenido no afectan la sintaxis del programa.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Los colores son parte de la personalización visual del entorno y no constituyen errores en la lógica del código.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Usar el color azul en la interfaz visual.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Los colores son parte de la personalización visual del entorno y no constituyen errores en la lógica del código.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Mientras el nombre siga las reglas de caracteres permitidos, el contenido semántico del nombre no genera errores de sintaxis.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Ponerle un nombre gracioso al algoritmo.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Mientras el nombre siga las reglas de caracteres permitidos, el contenido semántico del nombre no genera errores de sintaxis.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      </div>
+  <div class="results" id="results">
+    <h2>Quiz Complete!</h2>
+    <div class="score" id="score">0%</div>
+    <div class="score-text" id="score-text"></div>
+    <button class="restart-btn" onclick="restart()">Try Again</button>
+  </div>
+</div>
+<script>
+const quizData = [{"question":"¿Cuál es la definición exacta de un algoritmo según la presentación?","hint":"","options":[{"label":"A","text":"Un conjunto ordenado y finito de pasos lógicos para resolver un problema de manera sistemática.","isCorrect":true,"rationale":"Esta definición destaca la necesidad de un orden específico y un final determinado para alcanzar una solución organizada."},{"label":"B","text":"Una secuencia infinita de instrucciones que la computadora ejecuta al azar.","isCorrect":false,"rationale":"Los algoritmos deben ser finitos para ser útiles y su ejecución debe seguir una lógica estructurada en lugar de ser aleatoria."},{"label":"C","text":"Un lenguaje de programación complejo utilizado exclusivamente por ingenieros experimentados.","isCorrect":false,"rationale":"El algoritmo es un concepto lógico previo al código y se aplica incluso en tareas cotidianas, no es solo para expertos."},{"label":"D","text":"Una herramienta visual para diseñar interfaces de usuario atractivas.","isCorrect":false,"rationale":"Aunque se pueden representar visualmente, su función principal es la resolución de problemas mediante pasos lógicos, no el diseño estético."}]},{"question":"¿Cuál de los siguientes es un ejemplo cotidiano de un algoritmo mencionado en el material?","hint":"","options":[{"label":"A","text":"Seguir una receta de cocina.","isCorrect":true,"rationale":"Las recetas proporcionan una serie de pasos ordenados y finitos para obtener un resultado específico, cumpliendo con la definición de algoritmo."},{"label":"B","text":"Mirar una película en el cine.","isCorrect":false,"rationale":"Esta es una actividad de consumo pasivo que no implica seguir una serie de pasos para resolver un problema o realizar una tarea."},{"label":"C","text":"Escuchar música de forma aleatoria.","isCorrect":false,"rationale":"La aleatoriedad carece del orden sistemático requerido por un algoritmo para llegar a una solución predecible."},{"label":"D","text":"Dormir durante ocho horas.","isCorrect":false,"rationale":"Aunque es un proceso biológico, no constituye un conjunto de instrucciones lógicas aplicadas para resolver un problema sistemáticamente."}]},{"question":"¿Cuál es el propósito principal de la herramienta PSeInt?","hint":"","options":[{"label":"A","text":"Facilitar el aprendizaje de programación a estudiantes principiantes mediante pseudocódigo.","isCorrect":true,"rationale":"PSeInt está diseñado específicamente como un entorno educativo para introducir conceptos lógicos sin la complejidad de un lenguaje profesional."},{"label":"B","text":"Desarrollar aplicaciones móviles de alta complejidad para empresas internacionales.","isCorrect":false,"rationale":"PSeInt es una herramienta de aprendizaje y no posee las librerías o capacidades necesarias para el desarrollo de software comercial avanzado."},{"label":"C","text":"Gestionar bases de datos masivas en la nube.","isCorrect":false,"rationale":"Su enfoque está en la lógica de algoritmos y pseudocódigo, no en la administración de sistemas de almacenamiento de datos."},{"label":"D","text":"Reemplazar lenguajes como Java o C++ en el ámbito laboral.","isCorrect":false,"rationale":"Funciona como un paso previo educativo, ayudando a entender la lógica antes de pasar a lenguajes con sintaxis más estrictas."}]},{"question":"¿Qué ventaja ofrece la sintaxis de PSeInt para los hispanohablantes?","hint":"","options":[{"label":"A","text":"Permite escribir algoritmos usando palabras en español, eliminando barreras idiomáticas.","isCorrect":true,"rationale":"El uso del idioma nativo permite que el estudiante se concentre en la lógica del problema en lugar de memorizar comandos en inglés."},{"label":"B","text":"Traduce automáticamente el código a todos los idiomas del mundo.","isCorrect":false,"rationale":"Aunque es flexible, su característica distintiva es el soporte específico para pseudocódigo en español para facilitar el aprendizaje inicial."},{"label":"C","text":"Obliga al usuario a aprender inglés técnico desde el primer día.","isCorrect":false,"rationale":"Precisamente busca lo contrario, permitiendo que la lógica se aprenda en español para evitar complicaciones adicionales de idioma."},{"label":"D","text":"Es el único lenguaje que no requiere el uso de símbolos matemáticos.","isCorrect":false,"rationale":"PSeInt sigue utilizando operadores matemáticos estándar para realizar cálculos dentro de los algoritmos."}]},{"question":"¿A qué se refiere el término 'Variable' en el contexto de la programación básica?","hint":"","options":[{"label":"A","text":"Un espacio de memoria que almacena datos que pueden cambiar durante la ejecución.","isCorrect":true,"rationale":"Las variables son contenedores cuyo contenido se puede modificar a medida que el algoritmo procesa la información."},{"label":"B","text":"Un valor fijo que nunca puede ser modificado por el programa.","isCorrect":false,"rationale":"Un valor que no cambia se conoce como constante, mientras que la variable se define por su capacidad de alteración."},{"label":"C","text":"El nombre del archivo donde se guarda el algoritmo.","isCorrect":false,"rationale":"El nombre del archivo es una propiedad del sistema operativo y no un elemento de almacenamiento de datos dentro del flujo del código."},{"label":"D","text":"Una instrucción que detiene el programa inmediatamente.","isCorrect":false,"rationale":"Las variables almacenan información; no son comandos de control de flujo para detener procesos."}]},{"question":"¿Cuál es la función del comando 'Leer' en PSeInt?","hint":"","options":[{"label":"A","text":"Permitir al usuario ingresar datos desde el teclado para almacenarlos en una variable.","isCorrect":true,"rationale":"Este comando es esencial para la interactividad, capturando la entrada externa para que el programa pueda utilizarla."},{"label":"B","text":"Mostrar un mensaje de texto en la pantalla para que el usuario lo vea.","isCorrect":false,"rationale":"Mostrar información en pantalla es la función del comando 'Escribir', no de 'Leer'."},{"label":"C","text":"Escanear el código en busca de virus o amenazas de seguridad.","isCorrect":false,"rationale":"El comando se refiere a la lectura de datos de entrada del usuario, no a funciones de antivirus."},{"label":"D","text":"Borrar todo el contenido almacenado en la memoria RAM.","isCorrect":false,"rationale":"La lectura de datos añade información a la memoria en lugar de eliminarla globalmente."}]},{"question":"¿Qué tipo de dato se debe utilizar para almacenar el nombre de una persona como \"Juan\"?","hint":"","options":[{"label":"A","text":"Cadena o Texto","isCorrect":true,"rationale":"Este tipo de dato está diseñado para guardar secuencias de caracteres alfanuméricos entre comillas."},{"label":"B","text":"Entero","isCorrect":false,"rationale":"Los enteros solo pueden almacenar números sin decimales, no caracteres de texto."},{"label":"C","text":"Lógico","isCorrect":false,"rationale":"Los datos lógicos solo representan valores de verdad (verdadero o falso) y no pueden contener nombres."},{"label":"D","text":"Real","isCorrect":false,"rationale":"Los datos reales se utilizan para números con punto decimal y no para texto."}]},{"question":"¿Cuál es el resultado de la operación aritmética $resultado \\leftarrow 10 - 4$?","hint":"","options":[{"label":"A","text":"$6$","isCorrect":true,"rationale":"La operación utiliza el operador de resta para calcular la diferencia entre los dos valores numéricos."},{"label":"B","text":"$14$","isCorrect":false,"rationale":"Este sería el resultado si se utilizara el operador de suma ($+$) en lugar del de resta ($-$)."},{"label":"C","text":"$40$","isCorrect":false,"rationale":"Este valor se obtendría mediante una multiplicación ($*$), no una resta."},{"label":"D","text":"$2.5$","isCorrect":false,"rationale":"Este resultado correspondería a una división ($/$) entre los valores, lo cual es incorrecto para este operador."}]},{"question":"¿Qué sucede si intentas usar una variable que no ha sido declarada previamente en PSeInt?","hint":"","options":[{"label":"A","text":"Se produce un error de ejecución o de sintaxis.","isCorrect":true,"rationale":"El programa requiere que el espacio de memoria esté definido para saber qué tipo de datos puede manejar."},{"label":"B","text":"El programa inventa un valor automáticamente para continuar.","isCorrect":false,"rationale":"Los lenguajes de programación requieren precisión y no generan datos aleatorios para suplir omisiones del programador."},{"label":"C","text":"La variable se declara sola como tipo Texto por defecto.","isCorrect":false,"rationale":"PSeInt requiere una declaración explícita para asegurar que el uso de la memoria sea correcto y coherente."},{"label":"D","text":"El programa funciona más rápido al ahorrar líneas de código.","isCorrect":false,"rationale":"La omisión de declaraciones fundamentales suele detener el programa en lugar de optimizarlo."}]},{"question":"¿Cuál es el operador utilizado para calcular el producto entre dos números?","hint":"","options":[{"label":"A","text":"$*$","isCorrect":true,"rationale":"El asterisco es el símbolo universal en programación para representar la multiplicación."},{"label":"B","text":"$x$","isCorrect":false,"rationale":"Aunque se usa en matemáticas escolares, en la mayoría de los lenguajes de programación 'x' se confunde con el nombre de una variable."},{"label":"C","text":"$+$","isCorrect":false,"rationale":"Este símbolo se reserva para la adición o suma de valores."},{"label":"D","text":"$/$","isCorrect":false,"rationale":"Este operador se utiliza para realizar divisiones, no multiplicaciones."}]},{"question":"En el ejemplo de código 'Algoritmo Saludo', ¿qué comando se usa para mostrar el resultado final?","hint":"","options":[{"label":"A","text":"Escribir","isCorrect":true,"rationale":"Este comando envía información a la interfaz de salida para que el usuario pueda ver el saludo generado."},{"label":"B","text":"Leer","isCorrect":false,"rationale":"Leer se utiliza al inicio para obtener el nombre del usuario, no para mostrar el mensaje final."},{"label":"C","text":"Definir","isCorrect":false,"rationale":"Definir se encarga de preparar la variable en memoria pero no interactúa con la pantalla de salida."},{"label":"D","text":"FinAlgoritmo","isCorrect":false,"rationale":"Esta es una marca estructural que indica el cierre del programa, no una instrucción de comunicación con el usuario."}]},{"question":"¿Cuál es una de las 'Buenas Prácticas' recomendadas al nombrar variables?","hint":"","options":[{"label":"A","text":"Usar nombres descriptivos como \"edad\" o \"suma\" en lugar de letras sueltas como \"x\" o \"a\".","isCorrect":true,"rationale":"Los nombres descriptivos facilitan la lectura y el mantenimiento del código al explicar qué dato contiene cada variable."},{"label":"B","text":"Usar nombres lo más cortos posible para escribir menos código.","isCorrect":false,"rationale":"Nombres demasiado cortos suelen ser ambiguos y dificultan entender el propósito de la variable más adelante."},{"label":"C","text":"Cambiar el nombre de la variable en cada línea del programa.","isCorrect":false,"rationale":"La consistencia es clave; cambiar el nombre crearía errores de referencia y haría el código inoperable."},{"label":"D","text":"Utilizar únicamente números para nombrar todas las variables.","isCorrect":false,"rationale":"La mayoría de los lenguajes no permiten que los nombres de las variables comiencen o sean puramente numéricos por conflictos de sintaxis."}]},{"question":"¿Para qué sirve añadir comentarios en el código de un algoritmo?","hint":"","options":[{"label":"A","text":"Para añadir explicaciones que ayuden a entender qué hace cada parte del algoritmo sin afectar su ejecución.","isCorrect":true,"rationale":"Los comentarios son ignorados por el procesador y sirven exclusivamente como documentación para el programador."},{"label":"B","text":"Para que el programa se ejecute automáticamente sin necesidad de presionar ningún botón.","isCorrect":false,"rationale":"Los comentarios no tienen poder ejecutivo sobre el flujo del programa."},{"label":"C","text":"Para aumentar la velocidad de procesamiento de los datos numéricos.","isCorrect":false,"rationale":"Al ser texto ignorado por la computadora, no tienen impacto en el rendimiento o la velocidad de los cálculos."},{"label":"D","text":"Para ocultar errores de sintaxis y que el programa funcione a pesar de ellos.","isCorrect":false,"rationale":"Los comentarios no corrigen errores; si hay una falla en el código ejecutable, el programa fallará independientemente de los comentarios."}]},{"question":"¿Cuál de las siguientes es una estructura de control mencionada en el material?","hint":"","options":[{"label":"A","text":"Repetitiva","isCorrect":true,"rationale":"Las estructuras repetitivas permiten ejecutar un bloque de instrucciones múltiples veces basándose en una condición."},{"label":"B","text":"Aleatoria","isCorrect":false,"rationale":"Aunque existen funciones aleatorias, no se clasifican como estructuras de control fundamentales como la secuencial o condicional."},{"label":"C","text":"Decorativa","isCorrect":false,"rationale":"La programación se enfoca en la funcionalidad y lógica; las estructuras 'decorativas' no existen en la lógica de algoritmos."},{"label":"D","text":"Estática","isCorrect":false,"rationale":"El término 'estático' suele referirse a tipos de datos o memoria, pero no es una de las tres estructuras básicas de flujo mencionadas."}]},{"question":"¿Qué tipo de dato solo puede tomar los valores VERDADERO o FALSO?","hint":"","options":[{"label":"A","text":"Lógico","isCorrect":true,"rationale":"Este tipo de dato, también conocido como booleano, es binario y representa estados de verdad para decisiones lógicas."},{"label":"B","text":"Cadena","isCorrect":false,"rationale":"Las cadenas pueden contener cualquier texto, no están limitadas a solo dos estados predefinidos."},{"label":"C","text":"Real","isCorrect":false,"rationale":"Los números reales cubren una gama infinita de valores decimales, no una opción de sí o no."},{"label":"D","text":"Entero","isCorrect":false,"rationale":"Los enteros representan una amplia variedad de números sin decimales ($0$, $1$, $-5$, etc.), no valores de verdad."}]},{"question":"¿Cuál es un error común relacionado con las operaciones matemáticas en PSeInt?","hint":"","options":[{"label":"A","text":"Dividir entre cero.","isCorrect":true,"rationale":"La división por cero es una operación matemáticamente indefinida que causa un error crítico en la mayoría de los entornos de programación."},{"label":"B","text":"Sumar dos números positivos.","isCorrect":false,"rationale":"Esta es una operación estándar y perfectamente válida que no genera ningún conflicto."},{"label":"C","text":"Usar paréntesis para agrupar operaciones.","isCorrect":false,"rationale":"El uso de paréntesis es una buena práctica para asegurar el orden correcto de las operaciones (jerarquía)."},{"label":"D","text":"Multiplicar un número por uno.","isCorrect":false,"rationale":"Multiplicar por la unidad es una operación válida y simple que no conlleva errores técnicos."}]},{"question":"¿Qué permite hacer el entorno visual de PSeInt durante la ejecución?","hint":"","options":[{"label":"A","text":"Ejecutar el programa paso a paso para entender el flujo de los datos.","isCorrect":true,"rationale":"Esta función es vital para el aprendizaje, ya que permite visualizar cómo cambia cada variable y qué instrucción se está procesando."},{"label":"B","text":"Crear modelos 3D complejos para videojuegos.","isCorrect":false,"rationale":"PSeInt está limitado a la lógica de pseudocódigo de texto y no tiene capacidades de renderizado gráfico 3D."},{"label":"C","text":"Navegar por internet mientras el código se compila.","isCorrect":false,"rationale":"El entorno visual se centra en la depuración y visualización del algoritmo, no es un navegador web."},{"label":"D","text":"Cambiar automáticamente el idioma de los comentarios a latín.","isCorrect":false,"rationale":"El entorno no ofrece servicios de traducción lingüística para los comentarios personales del usuario."}]},{"question":"¿Cuál es la sintaxis correcta para mostrar un texto y una variable en la misma línea usando el comando Escribir?","hint":"","options":[{"label":"A","text":"Escribir \"texto\", variable;","isCorrect":true,"rationale":"En PSeInt, se usa la coma para separar y concatenar diferentes elementos (literales y variables) en una sola salida de pantalla."},{"label":"B","text":"Escribir \"texto\" + variable;","isCorrect":false,"rationale":"Aunque común en otros lenguajes, PSeInt utiliza preferentemente la coma para separar elementos en el comando de salida."},{"label":"C","text":"Escribir \"texto\" variable;","isCorrect":false,"rationale":"La falta de un separador (como la coma) causaría un error de sintaxis ya que el intérprete no sabría dónde termina un elemento y empieza el otro."},{"label":"D","text":"Leer \"texto\", variable;","isCorrect":false,"rationale":"El comando 'Leer' se usa para entrada de datos, no para mostrar información al usuario."}]},{"question":"¿Qué representa el símbolo '$<-$' en la mayoría de los algoritmos de PSeInt?","hint":"","options":[{"label":"A","text":"Asignación de un valor a una variable.","isCorrect":true,"rationale":"Este símbolo indica que el resultado de la derecha se guardará en el espacio de memoria nombrado a la izquierda."},{"label":"B","text":"Comparación para ver si dos valores son iguales.","isCorrect":false,"rationale":"Para comparar igualdad se suele usar el signo '$=$' o '$==$', no la flecha de asignación."},{"label":"C","text":"Una operación de resta doble.","isCorrect":false,"rationale":"Este símbolo es una unidad léxica de asignación y no tiene relación con cálculos de sustracción."},{"label":"D","text":"El inicio obligatorio de cada línea de código.","isCorrect":false,"rationale":"La asignación solo se usa cuando se desea cambiar el valor de una variable, no al principio de todas las líneas."}]},{"question":"¿Qué aspecto de los algoritmos se compara con una 'ruta GPS' en el material?","hint":"","options":[{"label":"A","text":"Su uso diario e inconsciente en la vida moderna.","isCorrect":true,"rationale":"El material destaca que usamos algoritmos constantemente para navegar y resolver problemas cotidianos sin notar su estructura lógica."},{"label":"B","text":"Su capacidad de conectarse a satélites en tiempo real.","isCorrect":false,"rationale":"La comparación es conceptual sobre la lógica de pasos a seguir, no sobre la infraestructura tecnológica del hardware GPS."},{"label":"C","text":"Que siempre deben ser recalculados si cometes un error.","isCorrect":false,"rationale":"Aunque es una característica del GPS, el material usa el ejemplo para ilustrar la presencia de los algoritmos en tareas comunes."},{"label":"D","text":"Que solo funcionan si tienes conexión a internet.","isCorrect":false,"rationale":"Los algoritmos son conceptos lógicos puros que no dependen de la conectividad de red para existir."}]},{"question":"¿Cuál es la diferencia principal entre un dato de tipo Entero y uno de tipo Real?","hint":"","options":[{"label":"A","text":"El Entero no tiene decimales, mientras que el Real sí los permite.","isCorrect":true,"rationale":"Los números enteros representan unidades completas, mientras que los reales incluyen la precisión de las fracciones decimales."},{"label":"B","text":"El Entero es solo para números positivos y el Real para negativos.","isCorrect":false,"rationale":"Ambos tipos de datos pueden almacenar valores tanto positivos como negativos."},{"label":"C","text":"El Entero se escribe con letras y el Real con números.","isCorrect":false,"rationale":"Ambos son tipos de datos numéricos; el texto se reserva para el tipo Cadena."},{"label":"D","text":"No hay diferencia; son nombres distintos para el mismo concepto.","isCorrect":false,"rationale":"La distinción es crucial en programación para la gestión eficiente de la memoria y la precisión de los cálculos."}]},{"question":"¿Cómo termina estructuralmente un programa en PSeInt según los ejemplos?","hint":"","options":[{"label":"A","text":"FinAlgoritmo","isCorrect":true,"rationale":"Esta palabra clave cierra el bloque que se inició con 'Algoritmo', delimitando el final de las instrucciones."},{"label":"B","text":"CerrarPrograma","isCorrect":false,"rationale":"Aunque suena lógico, la sintaxis específica de PSeInt utiliza el término 'FinAlgoritmo' para mantener la coherencia con el inicio."},{"label":"C","text":"Stop","isCorrect":false,"rationale":"Este comando se usa en otros lenguajes antiguos como BASIC, pero no forma parte de la sintaxis estándar de PSeInt."},{"label":"D","text":"Adios","isCorrect":false,"rationale":"La programación utiliza términos técnicos precisos para definir estructuras, no despedidas informales."}]},{"question":"¿Por qué se considera que los algoritmos son la 'base fundamental' de la programación?","hint":"","options":[{"label":"A","text":"Porque sin algoritmos claros no puede haber programas funcionales.","isCorrect":true,"rationale":"La lógica del algoritmo es el plano sobre el cual se construye cualquier software; si la lógica falla, el programa no servirá."},{"label":"B","text":"Porque son la parte más cara de desarrollar en una aplicación.","isCorrect":false,"rationale":"El costo no define su importancia fundamental; su relevancia radica en la estructura lógica necesaria para que el código funcione."},{"label":"C","text":"Porque son los únicos que pueden hablar directamente con el procesador.","isCorrect":false,"rationale":"Los algoritmos son conceptos humanos; es el código compilado el que interactúa con el hardware a bajo nivel."},{"label":"D","text":"Porque permiten que las computadoras tengan sentimientos.","isCorrect":false,"rationale":"Los algoritmos son procesos puramente lógicos y matemáticos, carentes de emociones o consciencia."}]},{"question":"¿Qué comando usarías si quieres que el programa pida al usuario su edad?","hint":"","options":[{"label":"A","text":"Leer edad","isCorrect":true,"rationale":"Este comando detiene la ejecución hasta que el usuario ingresa un valor, guardándolo luego en la variable asignada."},{"label":"B","text":"Escribir edad","isCorrect":false,"rationale":"Esto mostraría el valor actual de la variable 'edad' en la pantalla en lugar de solicitar uno nuevo al usuario."},{"label":"C","text":"Definir edad","isCorrect":false,"rationale":"Esto crea el espacio en memoria para la variable, pero no realiza la acción de captura de datos desde el teclado."},{"label":"D","text":"Mostrar edad","isCorrect":false,"rationale":"Aunque es un sinónimo de 'Escribir', no es el comando estándar de PSeInt para recibir información externa."}]},{"question":"¿Qué recurso adicional recomienda el material para profundizar en el aprendizaje de PSeInt?","hint":"","options":[{"label":"A","text":"Visitar pseint.sourceforge.net para acceder a guías y videos.","isCorrect":true,"rationale":"El sitio oficial proporciona la documentación necesaria y recursos educativos gratuitos para complementar el aprendizaje."},{"label":"B","text":"Comprar libros de física cuántica avanzada.","isCorrect":false,"rationale":"Aunque es una ciencia interesante, no está directamente relacionada con los fundamentos básicos de programación en PSeInt."},{"label":"C","text":"Llamar por teléfono al creador de la herramienta.","isCorrect":false,"rationale":"El soporte se ofrece a través de la documentación y foros en línea, no mediante contacto telefónico personal."},{"label":"D","text":"Descargar videojuegos de última generación.","isCorrect":false,"rationale":"Jugar no sustituye el estudio sistemático de la lógica y la documentación técnica de la herramienta."}]},{"question":"En el contexto de la 'Orden y Modularidad', ¿cuál es un beneficio de organizar los algoritmos?","hint":"","options":[{"label":"A","text":"Facilita la lectura, el mantenimiento y la detección de errores.","isCorrect":true,"rationale":"Un código ordenado permite que tanto el autor como otros programadores entiendan y corrijan el programa con mayor rapidez."},{"label":"B","text":"Hace que el programa sea imposible de hackear.","isCorrect":false,"rationale":"El orden mejora la claridad pero la seguridad informática depende de protocolos mucho más complejos que la simple organización."},{"label":"C","text":"Permite que el código se escriba solo mediante inteligencia artificial.","isCorrect":false,"rationale":"La modularidad es una técnica de diseño humano para manejar la complejidad, no una herramienta de generación automática de código."},{"label":"D","text":"Reduce el tamaño físico de la computadora.","isCorrect":false,"rationale":"La organización del software no tiene ningún impacto en las dimensiones físicas del hardware."}]},{"question":"¿Cuál de los siguientes es un error de sintaxis mencionado en la presentación?","hint":"","options":[{"label":"A","text":"Olvidar puntos y comas o paréntesis.","isCorrect":true,"rationale":"Estos símbolos actúan como puntuación esencial para que el intérprete de PSeInt entienda dónde terminan las instrucciones."},{"label":"B","text":"Escribir un comentario demasiado largo.","isCorrect":false,"rationale":"Los comentarios son ignorados por el sistema, por lo que su longitud o contenido no afectan la sintaxis del programa."},{"label":"C","text":"Usar el color azul en la interfaz visual.","isCorrect":false,"rationale":"Los colores son parte de la personalización visual del entorno y no constituyen errores en la lógica del código."},{"label":"D","text":"Ponerle un nombre gracioso al algoritmo.","isCorrect":false,"rationale":"Mientras el nombre siga las reglas de caracteres permitidos, el contenido semántico del nombre no genera errores de sintaxis."}]}];
+const tr = {"correct":"Correct!","incorrect":"Incorrect","next":"Next Question →","seeResults":"See Results","complete":"Quiz Complete!","scoreText":"You got {correct} out of {total} correct","tryAgain":"Try Again","rightAnswer":"Right answer","notQuite":"Not quite"};
+let currentQ = 0, correctCount = 0, answered = false;
+
+function init() {
+  document.querySelectorAll('.question').forEach((q, i) => q.classList.toggle('active', i === 0));
+  updateProgress();
+  document.querySelectorAll('.option').forEach(opt => opt.addEventListener('click', () => selectOption(opt)));
+  document.querySelectorAll('.next-btn').forEach(btn => btn.addEventListener('click', nextQuestion));
+}
+
+function selectOption(opt) {
+  if (answered) return;
+  answered = true;
+  const q = opt.closest('.question');
+  const options = q.querySelectorAll('.option');
+  const nextBtn = q.querySelector('.next-btn');
+  const isCorrect = opt.dataset.correct === 'true';
+  
+  // Mark all options as disabled
+  options.forEach(o => o.classList.add('disabled'));
+  
+  // Style selected option
+  opt.classList.add('selected', isCorrect ? 'correct' : 'incorrect');
+  
+  // Show correct answer if wrong
+  if (!isCorrect) {
+    const correctOpt = [...options].find(o => o.dataset.correct === 'true');
+    if (correctOpt) correctOpt.classList.add('show-correct');
+  }
+  
+  if (isCorrect) correctCount++;
+  
+  // Show feedback for ALL options that have rationale
+  options.forEach(o => {
+    const wrapper = o.closest('.option-wrapper');
+    const feedback = wrapper.querySelector('.option-feedback');
+    const rationale = o.dataset.rationale;
+    const isThisCorrect = o.dataset.correct === 'true';
+    
+    if (rationale && rationale.trim()) {
+      feedback.classList.remove('hidden');
+      feedback.classList.add(isThisCorrect ? 'correct-feedback' : 'incorrect-feedback');
+      
+      const statusEl = feedback.querySelector('.feedback-status');
+      statusEl.className = 'feedback-status ' + (isThisCorrect ? 'correct' : 'incorrect');
+      statusEl.innerHTML = isThisCorrect 
+        ? '✓ ' + tr.rightAnswer
+        : '✗ ' + tr.notQuite;
+    }
+  });
+  
+  nextBtn.classList.remove('hidden');
+  if (currentQ === quizData.length - 1) nextBtn.textContent = tr.seeResults;
+}
+
+function nextQuestion() {
+  answered = false;
+  currentQ++;
+  if (currentQ >= quizData.length) { showResults(); return; }
+  document.querySelectorAll('.question').forEach((q, i) => q.classList.toggle('active', i === currentQ));
+  updateProgress();
+}
+
+function updateProgress() {
+  document.querySelector('.progress-fill').style.width = (currentQ / quizData.length * 100) + '%';
+}
+
+function showResults() {
+  document.querySelectorAll('.question').forEach(q => q.classList.remove('active'));
+  document.getElementById('results').classList.add('active');
+  const pct = Math.round((correctCount / quizData.length) * 100);
+  document.getElementById('score').textContent = pct + '%';
+  document.getElementById('score-text').textContent = tr.scoreText.replace('{correct}', correctCount).replace('{total}', quizData.length);
+  document.querySelector('.progress-fill').style.width = '100%';
+}
+
+function restart() {
+  currentQ = 0; correctCount = 0; answered = false;
+  document.getElementById('results').classList.remove('active');
+  document.querySelectorAll('.question').forEach((q, i) => {
+    q.classList.toggle('active', i === 0);
+    q.querySelectorAll('.option').forEach(o => o.classList.remove('selected', 'correct', 'incorrect', 'disabled', 'show-correct'));
+    q.querySelectorAll('.option-feedback').forEach(f => {
+      f.classList.add('hidden');
+      f.classList.remove('correct-feedback', 'incorrect-feedback');
+    });
+    const btn = q.querySelector('.next-btn');
+    btn.classList.add('hidden');
+    btn.textContent = tr.next;
+  });
+  updateProgress();
+}
+
+init();
+</script>
+</body>
+</html>
